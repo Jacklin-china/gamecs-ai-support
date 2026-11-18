@@ -50,8 +50,7 @@ def create_ticket(data: TicketCreate, db: DB, user: Current):
     return ticket_dict(ticket)
 
 
-@router.get("/tickets")
-def list_tickets(db: DB, user: Current, scope: str = "mine", limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0), status: str | None = None, query: str = Query(default="", max_length=200), include_total: bool = False):
+def _ticket_statement(user: User, scope: str, status: str | None, query: str):
     statement = select(Ticket)
     if user.role not in ("staff", "admin"):
         statement = statement.where(Ticket.player_id == user.id)
@@ -68,9 +67,26 @@ def list_tickets(db: DB, user: Current, scope: str = "mine", limit: int = Query(
     if query.strip():
         q = query.strip()
         statement = statement.where(Ticket.title.contains(q, autoescape=True) | Ticket.ticket_no.contains(q, autoescape=True))
+    return statement
+
+
+@router.get("/tickets")
+def list_tickets(db: DB, user: Current, scope: str = "mine", limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0), status: str | None = None, query: str = Query(default="", max_length=200), include_total: bool = False):
+    statement = _ticket_statement(user, scope, status, query)
     total = db.scalar(select(func.count()).select_from(statement.subquery())) if include_total else None
     items = [ticket_dict(x) for x in db.scalars(statement.order_by(Ticket.id.desc()).offset(offset).limit(limit))]
     return {"items": items, "total": total, "limit": limit, "offset": offset} if include_total else items
+
+
+@router.get("/tickets/cursor")
+def list_tickets_by_cursor(db: DB, user: Current, scope: str = "mine", limit: int = Query(default=50, ge=1, le=100), cursor: str | None = Query(default=None, max_length=512), status: str | None = None, query: str = Query(default="", max_length=200)):
+    from app.pagination import InvalidCursor, ticket_cursor_page
+    try:
+        return ticket_cursor_page(
+            db, _ticket_statement(user, scope, status, query), limit=limit, cursor=cursor,
+        )
+    except InvalidCursor as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @router.get("/tickets/{ticket_id}")

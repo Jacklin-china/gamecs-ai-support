@@ -2,7 +2,9 @@
 import hashlib
 import json
 import math
+import re
 import uuid
+from collections import Counter
 from contextlib import nullcontext
 from fastapi import HTTPException
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -16,7 +18,66 @@ from redisvl.query.filter import Tag
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.config import settings
-from app.models import Conversation, Knowledge, KnowledgeVector, Message, Ticket, User
+from app.models import Category, Conversation, Knowledge, KnowledgeVector, Message, Ticket, User
+
+
+_STOP_TOKENS = {"游戏", "客服", "问题", "什么", "怎么", "可以", "一个", "这个", "那个", "已经"}
+
+
+def lexical_tokens(text: str) -> list[str]:
+    tokens = []
+    for segment in re.findall(r"[a-zA-Z0-9_]+|[\u4e00-\u9fff]+", text.lower()):
+        if segment.isascii():
+            tokens.append(segment)
+            continue
+        for size in (2, 3):
+            tokens.extend(segment[index:index + size] for index in range(len(segment) - size + 1))
+    return [token for token in tokens if token not in _STOP_TOKENS]
+
+
+def bm25_scores(question: str, documents: list[str]) -> list[float]:
+    """Normalized BM25 scores for a small, already game-filtered candidate set."""
+    query_terms = Counter(lexical_tokens(question))
+    tokenized = [lexical_tokens(document) for document in documents]
+    if not query_terms or not tokenized:
+        return [0.0] * len(documents)
+    frequencies = [Counter(document) for document in tokenized]
+    lengths = [len(document) for document in tokenized]
+    average_length = sum(lengths) / len(lengths) or 1.0
+    document_frequency = Counter()
+    for document in tokenized:
+        document_frequency.update(set(document))
+    raw_scores = []
+    for frequency, length in zip(frequencies, lengths):
+        score = 0.0
+        for term, query_weight in query_terms.items():
+            if not frequency[term]:
+                continue
+            idf = math.log(1 + (len(documents) - document_frequency[term] + .5) / (document_frequency[term] + .5))
+            denominator = frequency[term] + 1.5 * (1 - .75 + .75 * length / average_length)
+            score += query_weight * idf * frequency[term] * 2.5 / denominator
+        raw_scores.append(score)
+    maximum = max(raw_scores, default=0.0)
+    return [score / maximum if maximum else 0.0 for score in raw_scores]
+
+
+def rank_sources(question: str, candidates: list[tuple[float, dict]]) -> list[dict]:
+    if not settings().rag_hybrid_enabled:
+        return [source for distance, source in sorted(candidates, key=lambda row: row[0]) if distance <= .4][:5]
+    query_terms = set(lexical_tokens(question))
+    documents = [f"{source['title']}\n{source['content']}" for _, source in candidates]
+    lexical = bm25_scores(question, documents)
+    weight = min(1.0, max(0.0, settings().rag_vector_weight))
+    ranked = []
+    for (distance, source), lexical_score, document in zip(candidates, lexical, documents):
+        cosine = max(0.0, 1 - distance)
+        score = weight * cosine + (1 - weight) * lexical_score
+        coverage = len(query_terms & set(lexical_tokens(document))) / max(1, len(query_terms))
+        # Preserve semantic retrieval. Lower-confidence vector matches need
+        # topical lexical support, not just a game name or one generic token.
+        if distance <= .4 or (coverage >= .05 and (score >= .5 or lexical_score >= .35)):
+            ranked.append((score, source))
+    return [source for _, source in sorted(ranked, key=lambda row: row[0], reverse=True)[:5]]
 
 
 def document_hash(item: Knowledge) -> str:
@@ -28,7 +89,7 @@ def vector_store() -> RedisVectorStore:
     if not cfg.siliconflow_api_key:
         raise HTTPException(503, "知识检索服务尚未配置")
     model = embeddings()
-    return RedisVectorStore(model, config=RedisConfig(redis_url=cfg.redis_url, index_name="gamecs_knowledge_v1", key_prefix="gamecs_knowledge_v1", embedding_dimensions=1024, metadata_schema=[{"name": "game_id", "type": "tag"}, {"name": "knowledge_id", "type": "tag"}, {"name": "content_hash", "type": "tag"}]))
+    return RedisVectorStore(model, config=RedisConfig(redis_url=cfg.redis_url, index_name="gamecs_knowledge_v1", key_prefix="gamecs_knowledge_v1", embedding_dimensions=cfg.embedding_dimensions, metadata_schema=[{"name": "game_id", "type": "tag"}, {"name": "knowledge_id", "type": "tag"}, {"name": "content_hash", "type": "tag"}]))
 
 
 def embeddings():
@@ -43,7 +104,7 @@ def index_item(item: Knowledge) -> None:
         from app.db import SessionLocal
         item_id, expected_hash, active = item.id, document_hash(item), item.active
         vector = embeddings().embed_documents([item.content])[0] if active else None
-        if vector is not None and (len(vector) != 1024 or not all(math.isfinite(x) for x in vector)):
+        if vector is not None and (len(vector) != settings().embedding_dimensions or not all(math.isfinite(x) for x in vector)):
             raise ValueError("Invalid embedding")
         with SessionLocal() as db:
             current = db.scalar(select(Knowledge).where(Knowledge.id == item_id).with_for_update())
@@ -77,9 +138,16 @@ def index_item(item: Knowledge) -> None:
 
 
 def retrieve(db: Session, game_id: int, question: str) -> list[dict]:
+    games = db.scalars(select(Category).where(Category.level == 1, Category.active.is_(True))).all() if hasattr(db, "scalars") else []
+    if any(game.id != game_id and game.name and game.name in question for game in games):
+        return []
+    lexical_question = question
+    for game in games:
+        if game.id == game_id and game.name:
+            lexical_question = lexical_question.replace(game.name, "")
     if settings().local_mode:
         query = embeddings().embed_query(question)
-        if len(query) != 1024 or not all(math.isfinite(x) for x in query):
+        if len(query) != settings().embedding_dimensions or not all(math.isfinite(x) for x in query):
             raise ValueError("Invalid query embedding")
         query_norm = math.sqrt(sum(x*x for x in query))
         if not query_norm:
@@ -92,20 +160,20 @@ def retrieve(db: Session, game_id: int, question: str) -> list[dict]:
                 continue
             norm = math.sqrt(sum(x*x for x in vector))
             distance = 1 - sum(a*b for a,b in zip(query,vector)) / (query_norm*norm) if norm else 2.0
-            if distance <= 0.4:
-                ranked.append((distance, {"id": item.id, "title": item.title, "content": item.content}))
-        return [source for _, source in sorted(ranked, key=lambda row: row[0])[:5]]
-    results = vector_store().similarity_search_with_score(question, k=5, filter=Tag("game_id") == str(game_id))
-    sources = []
+            ranked.append((distance, {"id": item.id, "title": item.title, "content": item.content}))
+        return rank_sources(lexical_question, ranked)
+    candidate_count = 20 if settings().rag_hybrid_enabled else 5
+    results = vector_store().similarity_search_with_score(question, k=candidate_count, filter=Tag("game_id") == str(game_id))
+    candidates = []
     for doc, distance in results:
         # Redis is an index, not the authority; never use outdated/deactivated content.
         try:
             item = db.get(Knowledge, int(doc.metadata["knowledge_id"]))
         except (KeyError, TypeError, ValueError):
             continue
-        if item and item.active and item.game_id == game_id and doc.metadata.get("content_hash") == document_hash(item) and distance <= 0.4:
-            sources.append({"id": item.id, "title": item.title, "content": item.content})
-    return sources
+        if item and item.active and item.game_id == game_id and doc.metadata.get("content_hash") == document_hash(item):
+            candidates.append((distance, {"id": item.id, "title": item.title, "content": item.content}))
+    return rank_sources(lexical_question, candidates)
 
 
 def answer(db: Session, user: User, game_id: int, question: str, conversation_id: str | None) -> dict:

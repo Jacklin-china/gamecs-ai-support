@@ -2,11 +2,12 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
+from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
-from app.auth import hash_password
+from app.auth import current_user, hash_password, make_token
 from app.db import Base, get_db
 from app.main import app
 from app.models import Ticket, TicketEvent, User
@@ -40,4 +41,23 @@ def test_two_agents_cannot_claim_same_ticket(tmp_path):
             assert len(db.scalars(select(TicketEvent).where(TicketEvent.ticket_id == 1, TicketEvent.to_status == 'ASSIGNED')).all()) == 1
     finally:
         app.dependency_overrides.clear()
+        engine.dispose()
+
+
+def test_authentication_releases_its_read_transaction():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+    try:
+        with factory() as db:
+            user = User(id=1, username="staff", display_name="Staff", password_hash="unused", role="staff")
+            db.add(user)
+            db.commit()
+            credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=make_token(user))
+            authenticated = current_user(credentials, db)
+            assert authenticated.id == user.id
+            assert authenticated.role == "staff"
+            assert not db.in_transaction()
+            assert db.get(User, user.id).username == "staff"
+    finally:
         engine.dispose()

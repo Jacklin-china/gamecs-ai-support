@@ -118,7 +118,32 @@ def legacy_audit_events(db: DB, _: Admin, limit: int = Query(default=50, ge=1, l
 
 @app.get(PREFIX + "/categories")
 def categories(db: DB, _: Current):
-    return [{"id": x.id, "parent_id": x.parent_id, "name": x.name, "level": x.level} for x in db.scalars(select(Category).where(Category.active.is_(True)).order_by(Category.id))]
+    from app import cache
+    cached = cache.get_json("categories", "active-v1")
+    if cached is not None:
+        return cached
+    rows = [{"id": x.id, "parent_id": x.parent_id, "name": x.name, "level": x.level} for x in db.scalars(select(Category).where(Category.active.is_(True)).order_by(Category.id))]
+    cache.set_json("categories", "active-v1", rows, settings().cache_ttl_seconds)
+    return rows
+
+
+@app.post(PREFIX + "/ops/cache/categories/invalidate")
+def invalidate_category_cache(_: Admin):
+    from app import cache
+    return {"invalidated": cache.invalidate("categories")}
+
+
+@app.get(PREFIX + "/ops/metrics")
+def operational_metrics(db: DB, _: Admin):
+    from app import cache
+    analysis = dict(db.execute(select(AnalysisJob.status, func.count(AnalysisJob.id)).group_by(AnalysisJob.status)).all())
+    knowledge = dict(db.execute(select(KnowledgeIndexJob.status, func.count(KnowledgeIndexJob.knowledge_id)).group_by(KnowledgeIndexJob.status)).all())
+    return {
+        "requests": RequestLoggingMiddleware.snapshot(),
+        "cache": cache.snapshot(),
+        "jobs": {"analysis": analysis, "knowledge_index": knowledge},
+        "scope": "single API process plus authoritative database job counts",
+    }
 
 
 from app.routers.tickets import router as ticket_router

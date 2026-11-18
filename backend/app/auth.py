@@ -46,7 +46,11 @@ def current_user(credentials: Annotated[HTTPAuthorizationCredentials | None, Dep
     except (jwt.PyJWTError, ValueError, KeyError):
         user = None
     if not user:
+        db.rollback()
         raise HTTPException(401, "登录已失效")
+    # Authentication is read-only. End its transaction before the request waits
+    # for a sync handler slot; expire_on_commit=False keeps the loaded User usable.
+    db.commit()
     return user
 
 

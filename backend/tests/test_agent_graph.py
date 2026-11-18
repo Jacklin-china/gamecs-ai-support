@@ -48,12 +48,13 @@ def test_graph_tool_only_returns_authenticated_players_tickets(monkeypatch):
     engine.dispose()
 
 
-def test_local_vector_retrieval_respects_game_and_stale_documents(monkeypatch):
+def test_local_vector_retrieval_respects_game_stale_documents_and_configured_dimension(monkeypatch):
     from app.models import Knowledge, KnowledgeVector
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(engine)
-    vector = [1.0] + [0.0] * 1023
+    vector = [1.0, 0.0, 0.0]
     monkeypatch.setattr(agent.settings(), "local_mode", True)
+    monkeypatch.setattr(agent.settings(), "embedding_dimensions", 3)
     monkeypatch.setattr(agent, "embeddings", lambda: type("Fake", (), {"embed_query": lambda self, text: vector})())
     with Session(engine) as db:
         items = [Knowledge(id=1, game_id=1, title="a", content="current", active=True), Knowledge(id=2, game_id=2, title="b", content="other game", active=True), Knowledge(id=3, game_id=1, title="c", content="changed", active=True)]
