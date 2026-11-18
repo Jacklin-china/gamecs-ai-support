@@ -1,0 +1,109 @@
+{
+  "contract": "gamecs-api-reliability-v1",
+  "recorded_at_utc": "2026-11-17T13:39:12.995061+00:00",
+  "environment": {
+    "python": "3.12.11",
+    "platform": "Linux-6.6.95.bck.4-rc5-amd64-x86_64-with-glibc2.35",
+    "server": "one uvicorn process; real loopback HTTP; sync FastAPI worker pool",
+    "database": "isolated file-backed SQLite WAL; no MySQL or Redis service",
+    "database_pool_size": 40,
+    "database_max_overflow": 0,
+    "sqlite_busy_timeout_seconds": 30.0,
+    "cache": "process-local TTL cache for the cache phase"
+  },
+  "implementation_sha256": {
+    "backend/app/routers/tickets.py": "72c497d93e1cba31990a7cc7033f46187f2c607a4fa752a6e1753af99174b150",
+    "backend/app/auth.py": "4cdde51d52037c60ed9cf9186341af3a05087333e306131d1fee823a8223cf1d",
+    "backend/app/main.py": "bbe6de5d5f3fb9cc4c6aa9c7ec260c7152ccf8111f00f3c6748b24efdfe437d8",
+    "backend/app/cache.py": "9a89f29a7659203ecb283e777fad9a7e8d54219f7e943a94706a04e7c5df6d79",
+    "backend/benchmarks/api_reliability_benchmark.py": "17321a527ee51311861cf8d545121e8c4934f368f0b6d1909296101267d19484"
+  },
+  "summary": {
+    "concurrent_assignment_passed": true,
+    "duplicate_message_idempotency_passed": true,
+    "cache_benchmark_passed": true,
+    "passed": true
+  },
+  "concurrent_assignment": {
+    "in_flight_http_requests": 500,
+    "status_counts": {
+      "200": 1,
+      "409": 499
+    },
+    "latency": {
+      "p50_ms": 2411.732,
+      "p95_ms": 5971.469,
+      "p99_ms": 6057.744,
+      "max_ms": 6079.268
+    },
+    "successful_assignments": 1,
+    "expected_conflicts": 499,
+    "final_ticket": {
+      "status": "ASSIGNED",
+      "handler_id": 1
+    },
+    "assignment_events": 1,
+    "assignment_audit_events": 1,
+    "passed": true
+  },
+  "duplicate_message_idempotency": {
+    "concurrent_same_request_id_messages": 200,
+    "status_counts": {
+      "201": 200
+    },
+    "latency": {
+      "p50_ms": 335.741,
+      "p95_ms": 574.878,
+      "p99_ms": 626.527,
+      "max_ms": 628.189
+    },
+    "unique_returned_message_ids": 1,
+    "persisted_message_rows": 1,
+    "passed": true
+  },
+  "cache": {
+    "baseline_without_cache": {
+      "requests": 1000,
+      "status_counts": {
+        "200": 1000
+      },
+      "category_select_queries": 1000,
+      "latency": {
+        "p50_ms": 2.667,
+        "p95_ms": 3.163,
+        "p99_ms": 3.804,
+        "max_ms": 32.414
+      },
+      "cache": null
+    },
+    "local_ttl_cache": {
+      "requests": 1000,
+      "status_counts": {
+        "200": 1000
+      },
+      "category_select_queries": 1,
+      "latency": {
+        "p50_ms": 2.346,
+        "p95_ms": 2.794,
+        "p99_ms": 3.215,
+        "max_ms": 6.86
+      },
+      "cache": {
+        "hits": 999,
+        "misses": 1,
+        "errors": 0,
+        "hit_rate": 0.999,
+        "scope": "process-local counters"
+      }
+    },
+    "category_query_reduction_percent": 99.9,
+    "passed": true
+  },
+  "uvicorn_log_tail": "INFO:     Started server process [3166]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\nINFO:     Uvicorn running on http://127.0.0.1:44345 (Press CTRL+C to quit)\nINFO:     Shutting down\nINFO:     Waiting for application shutdown.\nINFO:     Application shutdown complete.\nINFO:     Finished server process [3166]\n",
+  "limitations": [
+    "Five hundred requests are launched concurrently; one uvicorn process schedules its own bounded sync worker pool",
+    "Expected assignment conflicts are correctness outcomes, not five hundred successful business operations or production load certification",
+    "SQLite WAL does not represent MySQL throughput or multi-instance Redis behavior",
+    "The repeated category-catalog workload has one hot key; its hit rate is not a production traffic estimate"
+  ]
+}

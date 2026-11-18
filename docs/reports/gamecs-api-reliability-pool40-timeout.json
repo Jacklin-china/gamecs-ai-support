@@ -1,0 +1,107 @@
+{
+  "contract": "gamecs-api-reliability-v1",
+  "recorded_at_utc": "2026-11-17T13:20:01.941927+00:00",
+  "environment": {
+    "python": "3.12.11",
+    "platform": "Linux-6.6.95.bck.4-rc5-amd64-x86_64-with-glibc2.35",
+    "server": "one uvicorn process; real loopback HTTP; sync FastAPI worker pool",
+    "database": "isolated file-backed SQLite WAL; no MySQL or Redis service",
+    "database_pool_size": 40,
+    "database_max_overflow": 0,
+    "sqlite_busy_timeout_seconds": 120.0,
+    "cache": "process-local TTL cache for the cache phase"
+  },
+  "implementation_sha256": {
+    "backend/app/routers/tickets.py": "72c497d93e1cba31990a7cc7033f46187f2c607a4fa752a6e1753af99174b150",
+    "backend/app/main.py": "bbe6de5d5f3fb9cc4c6aa9c7ec260c7152ccf8111f00f3c6748b24efdfe437d8",
+    "backend/app/cache.py": "9a89f29a7659203ecb283e777fad9a7e8d54219f7e943a94706a04e7c5df6d79",
+    "backend/benchmarks/api_reliability_benchmark.py": "11e4d5348bb871f6159de5eb6691dbf632343e1d5adbc8a63d162aed12551a6d"
+  },
+  "summary": {
+    "concurrent_assignment_passed": false,
+    "duplicate_message_idempotency_passed": false,
+    "cache_benchmark_passed": true,
+    "passed": false
+  },
+  "concurrent_assignment": {
+    "in_flight_http_requests": 500,
+    "status_counts": {
+      "client_error": 500
+    },
+    "latency": {
+      "p50_ms": 180328.745,
+      "p95_ms": 180357.805,
+      "p99_ms": 180358.63,
+      "max_ms": 180434.842
+    },
+    "successful_assignments": 0,
+    "expected_conflicts": 0,
+    "final_ticket": {
+      "status": "PENDING",
+      "handler_id": null
+    },
+    "assignment_events": 0,
+    "assignment_audit_events": 0,
+    "passed": false
+  },
+  "duplicate_message_idempotency": {
+    "concurrent_same_request_id_messages": 200,
+    "status_counts": {
+      "client_error": 200
+    },
+    "latency": {
+      "p50_ms": 180165.42,
+      "p95_ms": 180173.831,
+      "p99_ms": 180174.232,
+      "max_ms": 180174.422
+    },
+    "unique_returned_message_ids": 0,
+    "persisted_message_rows": 0,
+    "passed": false
+  },
+  "cache": {
+    "baseline_without_cache": {
+      "requests": 1000,
+      "status_counts": {
+        "200": 1000
+      },
+      "category_select_queries": 1000,
+      "latency": {
+        "p50_ms": 2.368,
+        "p95_ms": 2.85,
+        "p99_ms": 3.395,
+        "max_ms": 62.168
+      },
+      "cache": null
+    },
+    "local_ttl_cache": {
+      "requests": 1000,
+      "status_counts": {
+        "200": 1000
+      },
+      "category_select_queries": 1,
+      "latency": {
+        "p50_ms": 2.34,
+        "p95_ms": 2.739,
+        "p99_ms": 3.14,
+        "max_ms": 4.115
+      },
+      "cache": {
+        "hits": 999,
+        "misses": 1,
+        "errors": 0,
+        "hit_rate": 0.999,
+        "scope": "process-local counters"
+      }
+    },
+    "category_query_reduction_percent": 99.9,
+    "passed": true
+  },
+  "uvicorn_log_tail": "/gamecs/lib/python3.12/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/starlette/routing.py\", line 683, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/fastapi/routing.py\", line 2811, in app\n    await route.handle(scope, receive, send)\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/fastapi/routing.py\", line 1839, in handle\n    await self.original_router.handle(scope, receive, send)\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/fastapi/routing.py\", line 2894, in handle\n    await included_router._handle_selected(scope, receive, send)\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/fastapi/routing.py\", line 1865, in _handle_selected\n    await original_route.handle(scope, receive, send)\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/fastapi/routing.py\", line 1328, in handle\n    await effective_context.app(scope, receive, send)\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/fastapi/routing.py\", line 166, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/fastapi/routing.py\", line 152, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/fastapi/routing.py\", line 511, in app\n    solved_result = await solve_dependencies(\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/fastapi/dependencies/utils.py\", line 726, in solve_dependencies\n    solved_result = await solve_dependencies(\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/fastapi/dependencies/utils.py\", line 768, in solve_dependencies\n    solved = await run_in_threadpool(call, **solved_result.values)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/starlette/concurrency.py\", line 34, in run_in_threadpool\n    return await anyio.to_thread.run_sync(func)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/anyio/to_thread.py\", line 65, in run_sync\n    return await get_async_backend().run_sync_in_worker_thread(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\", line 2779, in run_sync_in_worker_thread\n    return await future\n           ^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/anyio/_backends/_asyncio.py\", line 1124, in run\n    result = context.run(func, *args)\n             ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/work/gamecs-ai-support/backend/app/auth.py\", line 43, in current_user\n    user = db.scalar(select(User).where(User.id == int(payload[\"sub\"]), User.active.is_(True)))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/sqlalchemy/orm/session.py\", line 2616, in scalar\n    return self._execute_internal(\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/sqlalchemy/orm/session.py\", line 2432, in _execute_internal\n    conn = self._connection_for_bind(bind)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/sqlalchemy/orm/session.py\", line 2255, in _connection_for_bind\n    return trans._connection_for_bind(engine, execution_options)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._connection_for_bind>\", line 2, in _connection_for_bind\n    return target(fn, self, bind, execution_options)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py\", line 137, in _go\n    ret_value = fn(self, *arg, **kw)\n                ^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/sqlalchemy/orm/session.py\", line 1282, in _connection_for_bind\n    conn = bind.connect()\n           ^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/sqlalchemy/engine/base.py\", line 3279, in connect\n    return self._connection_cls(self)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/sqlalchemy/engine/base.py\", line 154, in __init__\n    self._dbapi_connection = engine.raw_connection()\n                             ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/sqlalchemy/engine/base.py\", line 3303, in raw_connection\n    return self.pool.connect()\n           ^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/sqlalchemy/pool/base.py\", line 460, in connect\n    return _ConnectionFairy._checkout(self)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/sqlalchemy/pool/base.py\", line 1355, in _checkout\n    fairy = _ConnectionRecord.checkout(pool)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/sqlalchemy/pool/base.py\", line 728, in checkout\n    rec = pool._do_get()\n          ^^^^^^^^^^^^^^\n  File \"/home/user/Doubao/chats/38454424839170306/venvs/gamecs/lib/python3.12/site-packages/sqlalchemy/pool/impl.py\", line 165, in _do_get\n    raise exc.TimeoutError(\nsqlalchemy.exc.TimeoutError: QueuePool limit of size 40 overflow 0 reached, connection timed out, timeout 120.00 (Background on this error at: https://sqlalche.me/e/21/3o7r)\nINFO:     Shutting down\nINFO:     Waiting for background tasks to complete. (CTRL+C to force quit)\n",
+  "limitations": [
+    "Five hundred requests are launched concurrently; one uvicorn process schedules its own bounded sync worker pool",
+    "Expected assignment conflicts are correctness outcomes, not five hundred successful business operations or production load certification",
+    "SQLite WAL does not represent MySQL throughput or multi-instance Redis behavior",
+    "The repeated category-catalog workload has one hot key; its hit rate is not a production traffic estimate"
+  ]
+}

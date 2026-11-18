@@ -1,0 +1,53 @@
+{
+  "contract": "gamecs-migration-roundtrip-v1",
+  "recorded_at_utc": "2026-11-17T11:17:17.113080+00:00",
+  "environment": {
+    "python": "3.12.11",
+    "database_backend": "sqlite",
+    "isolated_temporary_database": true
+  },
+  "steps": [
+    {
+      "action": "upgrade",
+      "revision": "head",
+      "current_revision": "e7a91c2f4b6d",
+      "ticket_indexes": [
+        "ix_tickets_created_id",
+        "ix_tickets_game_id",
+        "ix_tickets_handler_id",
+        "ix_tickets_player_id",
+        "ix_tickets_status",
+        "ix_tickets_status_created_id"
+      ]
+    },
+    {
+      "action": "downgrade",
+      "revision": "-1",
+      "current_revision": "d4a12ef75b20",
+      "ticket_indexes": [
+        "ix_tickets_game_id",
+        "ix_tickets_handler_id",
+        "ix_tickets_player_id",
+        "ix_tickets_status"
+      ]
+    },
+    {
+      "action": "upgrade",
+      "revision": "head",
+      "current_revision": "e7a91c2f4b6d",
+      "ticket_indexes": [
+        "ix_tickets_created_id",
+        "ix_tickets_game_id",
+        "ix_tickets_handler_id",
+        "ix_tickets_player_id",
+        "ix_tickets_status",
+        "ix_tickets_status_created_id"
+      ]
+    }
+  ],
+  "passed": true,
+  "implementation_sha256": "f39ec76e195f5de1a518f6f25af7b45f281297333b732a5fd6225b477f5ed193",
+  "limitations": [
+    "Schema migration roundtrip only; not a MySQL integration test or production-data migration rehearsal"
+  ]
+}
