@@ -16,4 +16,10 @@ An AI-assisted, case-by-case preliminary review of the 10 previously recorded an
 python evaluation/expanded_eval.py --live --dataset evaluation/challenge_cases.json --answer-all --output evaluation/challenge-report.local.json
 ```
 
+## 50-case offline regression (no network)
+
+Run `python evaluation/offline_regression.py --output evaluation/results/retrieval-50.json`. It compares vector-only and vector+BM25 modes over 30 answer and 20 negative synthetic cases using deterministic lexical-hash embeddings and isolated in-memory SQLite. The current report is `30/30` source recall and `20/20` empty-source negatives in hybrid mode, with `48/50` exact source sets and zero runtime errors. Two positive cases returned an additional source, so this is not a perfect ranking result.
+
+The vector-only baseline scores `0/30` under this deliberately non-semantic hash embedding; that comparison is a functional guard, not evidence of a production model-quality uplift. No paid provider, real player, independent annotator, answer-faithfulness judge or hallucination metric is involved. Use real providers and representative labelled data before making production quality claims.
+
 Review any report before sharing it. Model output may include inappropriate or private content if non-synthetic input is used. The `.local.json` output is ignored by Git. Evaluate grounding, completeness and refusal using each case's `review_focus`; source IDs or literal fallback checks alone cannot establish answer correctness.

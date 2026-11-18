@@ -1,0 +1,49 @@
+{
+  "benchmark": "ticket-deep-pagination-v1",
+  "recorded_at_utc": "2026-11-17T10:53:35.779889+00:00",
+  "environment": {
+    "python": "3.12.11",
+    "platform": "Linux-6.6.95.bck.4-rc5-amd64-x86_64-with-glibc2.35",
+    "database_backend": "sqlite",
+    "mode": "single process, synthetic data"
+  },
+  "dataset": {
+    "tickets": 150000,
+    "knowledge": 4200
+  },
+  "query": {
+    "offset": 120000,
+    "page_size": 50,
+    "repeats": 30,
+    "order": "created_at DESC, id DESC"
+  },
+  "indexes": [
+    "ix_tickets_created_id",
+    "ix_tickets_game_id",
+    "ix_tickets_handler_id",
+    "ix_tickets_player_id",
+    "ix_tickets_status",
+    "ix_tickets_status_created_id"
+  ],
+  "results": {
+    "offset": {
+      "p50_ms": 16.209,
+      "p95_ms": 19.306,
+      "p99_ms": 20.11,
+      "mean_ms": 16.519,
+      "max_ms": 20.11
+    },
+    "cursor": {
+      "p50_ms": 7.348,
+      "p95_ms": 8.344,
+      "p99_ms": 9.388,
+      "mean_ms": 7.434,
+      "max_ms": 9.388
+    }
+  },
+  "limitations": [
+    "Synthetic local benchmark; not production traffic or a 500-concurrency load test",
+    "Latency includes SQLAlchemy row mapping; no network, authentication or total count query",
+    "Results apply only to this database backend, data distribution and execution environment"
+  ]
+}
